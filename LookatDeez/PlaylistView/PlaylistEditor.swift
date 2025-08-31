@@ -1,26 +1,24 @@
 import SwiftUI
 import SwiftData
+import UIKit   // needed for UIApplication & presenter lookup
 
-// 1) Add this at the top of the file (outside the View)
+// MARK: - Modal routing
 private enum EditorModal: Identifiable, Equatable {
     case player
     case addNewItem
     case addItem(UUID)          // selected item id
     case editPlaylist
     case confirmDeleteAll
-    // add this new case
     case playerAt(Int)
-
-    
 
     var id: String {
         switch self {
-        case .player: return "player"
-        case .addNewItem: return "addNewItem"
-        case .addItem(let id): return "addItem-\(id)"
-        case .editPlaylist: return "editPlaylist"
-        case .confirmDeleteAll: return "confirmDeleteAll"
-        case .playerAt(let i): return "playerAt-\(i)"
+        case .player:                return "player"
+        case .addNewItem:            return "addNewItem"
+        case .addItem(let id):       return "addItem-\(id)"
+        case .editPlaylist:          return "editPlaylist"
+        case .confirmDeleteAll:      return "confirmDeleteAll"
+        case .playerAt(let i):       return "playerAt-\(i)"
         }
     }
 }
@@ -28,7 +26,7 @@ private enum EditorModal: Identifiable, Equatable {
 struct PlaylistEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.editMode) private var editMode
-    @Environment(\.concentricRadii) private var R     // ← concentric radii
+    @Environment(\.concentricRadii) private var R
 
     let playlistId: UUID?
     @State private var playlist: Playlist?
@@ -44,27 +42,27 @@ struct PlaylistEditor: View {
     var body: some View {
         Group {
             if let playlist {
-                // FOREGROUND CONTENT ONLY
                 List {
                     Section("") {
                         ForEach(sortedItems) { item in
-                            // Make the card be the row (no extra layer)
                             Button {
                                 if editMode?.wrappedValue.isEditing == true {
-                                    // edit mode → open item editor
                                     selectedItemId = item.id
                                     activeModal = .addItem(item.id)
                                 } else {
-                                    // play mode → start player at this item's index
                                     if let idx = sortedItems.firstIndex(where: { $0.id == item.id }) {
                                         activeModal = .playerAt(idx)
                                     }
                                 }
                             } label: {
-                                PlaylistItemCard(title: item.label, url: item.videoURL, watched: item.isWatched)
-                                    .contentShape(RoundedRectangle(cornerRadius: R.md, style: .continuous))
+                                // Your card now indicates watched state
+                                PlaylistItemCard(
+                                    title: item.label,
+                                    url: item.videoURL,
+                                    watched: item.isWatched
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: R.md, style: .continuous))
                             }
-                            // Row chrome cleanup → no outer box, no separator, comfy insets
                             .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
@@ -73,7 +71,6 @@ struct PlaylistEditor: View {
                         .onMove(perform: moveItems)
                     }
                 }
-                // Let background show through and keep rows in-bounds
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .background(
@@ -91,14 +88,23 @@ struct PlaylistEditor: View {
                     }
                 )
                 .contentMargins(.vertical, 8)
-                .safeAreaPadding(.bottom, 84)   // space for bottom bar
+                .safeAreaPadding(.bottom, 84)
 
                 .navigationTitle(playlist.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.regularMaterial, for: .navigationBar)
                 .toolbarBackgroundVisibility(.visible, for: .navigationBar)
                 .tint(.primary)
+
                 .toolbar {
+                    // SHARE — uses CloudKit collaboration UI
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ConcentricPillButton(systemName: "square.and.arrow.up", radius: R.sm) {
+                            presentShare(.collaborate)
+                        }
+                        .accessibilityLabel("Share playlist")
+                    }
+                    // EDIT
                     ToolbarItem(placement: .topBarTrailing) {
                         ConcentricPillButton(systemName: "pencil", radius: R.sm) {
                             activeModal = .editPlaylist
@@ -107,10 +113,9 @@ struct PlaylistEditor: View {
                     }
                 }
 
-                // BOTTOM BAR: + (left), Edit/Done or Delete All (center), Play (right)
+                // Bottom bar
                 .safeAreaInset(edge: .bottom) {
                     HStack {
-                        // Left: add new item
                         ConcentricPillButton(systemName: "plus", radius: R.sm) {
                             activeModal = .addNewItem
                         }
@@ -118,7 +123,6 @@ struct PlaylistEditor: View {
 
                         Spacer()
 
-                        // Middle: ALWAYS the edit-mode toggle
                         ConcentricPillButton(systemName: "slider.horizontal.3", radius: R.sm) {
                             withAnimation {
                                 if editMode?.wrappedValue.isEditing == true {
@@ -132,7 +136,6 @@ struct PlaylistEditor: View {
 
                         Spacer()
 
-                        // Right: PLAY normally, TRASH when editing
                         if editMode?.wrappedValue.isEditing == true {
                             ConcentricPillButton(systemName: "trash", role: .destructive, radius: R.sm) {
                                 activeModal = .confirmDeleteAll
@@ -161,7 +164,6 @@ struct PlaylistEditor: View {
             }
         }
         .onAppear { Task { await loadPlaylist() } }
-       
 
         // Single modal switch
         .sheet(item: $activeModal) { modal in
@@ -175,7 +177,7 @@ struct PlaylistEditor: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
 
-            case .playerAt(let start):    // if you added start-at-index behavior
+            case .playerAt(let start):
                 PlayAllView(items: sortedItems, startIndex: start) { item in
                     item.isWatched.toggle()
                     item.watchedAt = item.isWatched ? .now : nil
@@ -183,7 +185,7 @@ struct PlaylistEditor: View {
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-                
+
             case .addItem(let iid):
                 if let pid = playlist?.id {
                     PlaylistItemAdd(playlistId: pid, itemId: iid)
@@ -233,8 +235,7 @@ struct PlaylistEditor: View {
                                 activeModal = nil
                                 withAnimation { editMode?.wrappedValue = .inactive }
                             } label: {
-                                Text("Delete All")
-                                    .foregroundStyle(.red) // ensure legible red label
+                                Text("Delete All").foregroundStyle(.red)
                             }
                             .buttonStyle(.borderedProminent)
                         }
@@ -244,6 +245,17 @@ struct PlaylistEditor: View {
                 .presentationDragIndicator(.visible)
             }
         }
+    }
+
+    // MARK: - Share helper
+    private func presentShare(_ mode: SharePermission) {
+        guard
+            let p = playlist,
+            let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+            let presenter = scene.keyWindow?.topMostViewController()
+        else { return }
+
+        ShareManager.shared.presentShare(for: p, permission: mode, from: presenter)
     }
 
     // MARK: - Data ops
@@ -257,7 +269,7 @@ struct PlaylistEditor: View {
 
     private func deleteItems(_ offsets: IndexSet) {
         guard let playlist else { return }
-        for index in offsets { context.delete(sortedItems[index]) }
+        for i in offsets { context.delete(sortedItems[i]) }
         renumberOrderIndices()
         playlist.updatedAt = .now
         save()
@@ -289,33 +301,28 @@ struct PlaylistEditor: View {
     }
 }
 
+// MARK: - Preview
 #Preview {
-    // Preview uses a real on-disk container here (not inMemory).
-    // It seeds a sample playlist so the editor has something to show.
     do {
         let container = try ModelContainer(for: Playlist.self, PlaylistItem.self)
         let ctx = container.mainContext
 
-        let p = Playlist(title: "Sample Playlist")
-        let urls = [
-            URL(string: "https://example.com/one")!,
-            URL(string: "https://example.com/two")!,
-            URL(string: "https://example.com/three")!
-        ]
-        for (i, u) in urls.enumerated() {
-            let item = PlaylistItem(label: "Item \(i + 1)", videoURL: u, orderIndex: i, playlist: p)
-            p.items.append(item)
+        var lists = try ctx.fetch(FetchDescriptor<Playlist>())
+        if lists.isEmpty {
+            let p1 = Playlist(title: "My Shorts")
+            p1.items.append(PlaylistItem(label: "Cool vid",
+                                         videoURL: URL(string: "https://example.com/a")!,
+                                         orderIndex: 0,
+                                         playlist: p1))
+            ctx.insert(p1)
+            try ctx.save()
+            lists = [p1]
         }
-        ctx.insert(p)
-        try ctx.save()
 
         return ConcentricLayout { _, _ in
-            NavigationStack {
-                PlaylistEditor(playlistId: p.id)
-            }
-            .modelContainer(container)
+            NavigationStack { PlaylistEditor(playlistId: lists.first!.id) }
+                .modelContainer(container)
         }
-
     } catch {
         return NavigationStack { Text("Preview error: \(error.localizedDescription)") }
     }

@@ -72,11 +72,21 @@
 			);
 			target = 9BC8F0982E5D748800A23155 /* LookatDeezShare */;
 		};
+		9BFBF9A62E60293A0041F842 /* Exceptions for "LookatDeez" folder in "LookatDeez" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9B29E5AD2E56BBDD0057275D /* LookatDeez */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		9B29E5B02E56BBDD0057275D /* LookatDeez */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9BFBF9A62E60293A0041F842 /* Exceptions for "LookatDeez" folder in "LookatDeez" target */,
+			);
 			path = LookatDeez;
 			sourceTree = "<group>";
 		};
@@ -520,6 +530,7 @@
 				DEVELOPMENT_TEAM = H6CYWCSB6H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LookatDeez/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -549,6 +560,7 @@
 				DEVELOPMENT_TEAM = H6CYWCSB6H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LookatDeez/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

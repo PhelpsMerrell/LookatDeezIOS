@@ -9,8 +9,7 @@ struct PlaylistItemCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: R.sm, style: .continuous)
-
-        ZStack(alignment: .topTrailing) {
+        HStack {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.headline)
@@ -21,12 +20,7 @@ struct PlaylistItemCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: shape)
-            .overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.6))
-            .clipShape(shape)
-            .shadow(radius: 3, y: 2)
+            
 
             // Corner badge
             Image(systemName: watched ? "checkmark.circle.fill" : "checkmark.circle")
@@ -37,7 +31,15 @@ struct PlaylistItemCard: View {
                 .padding(8)
                 .opacity(watched ? 1.0 : 0.6)
                 .accessibilityHidden(true)
-        }
+            
+        }.padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.6))
+            .clipShape(shape)
+            .shadow(radius: 3, y: 2)
+       
+        
     }
 }
 
